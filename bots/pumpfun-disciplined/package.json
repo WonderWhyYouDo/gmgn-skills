@@ -1,0 +1,25 @@
+{
+  "name": "pumpfun-disciplined-bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Disciplined pump.fun trading bot on the GMGN OpenAPI. Paper mode first.",
+  "type": "module",
+  "engines": { "node": ">=20.0.0" },
+  "scripts": {
+    "bot": "tsx src/cli.ts",
+    "paper": "tsx src/cli.ts run --config config/pumpfun-bot.yaml",
+    "doctor": "tsx src/cli.ts doctor --config config/pumpfun-bot.yaml",
+    "status": "tsx src/cli.ts status --config config/pumpfun-bot.yaml",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "gmgn-cli": "1.7.2",
+    "yaml": "2.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "tsx": "4.19.2",
+    "typescript": "5.7.2"
+  }
+}

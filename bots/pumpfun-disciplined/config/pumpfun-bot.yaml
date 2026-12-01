@@ -1,0 +1,148 @@
+# pumpfun-bot.yaml — disciplined pump.fun bot on the GMGN OpenAPI.
+#
+# Based on Section 4.4 of the handoff, adapted to what the GMGN API actually offers.
+# Items marked CONFIRM need the operator's sign-off before any live use.
+# Secrets never go in this file. They come from environment variables only.
+
+mode: paper            # paper | live. Live also needs BOT_LIVE_CONFIRM=I_UNDERSTAND in the environment.
+
+gmgn:
+  api_key_env: GMGN_API_KEY
+  signing_key_env: GMGN_PRIVATE_KEY     # GMGN request-signing key (PEM). NOT a wallet key.
+  wallet_address_env: GMGN_BOT_WALLET   # dedicated GMGN trading wallet bound to the API key
+  plan: free            # free | plus | pro. Live swaps (weight 10) need plus or pro.
+  anti_mev: true
+  priority_fee_sol: 0.0001   # CONFIRM
+  tip_fee_sol: 0.0001        # CONFIRM
+  buy_slippage_pct: 10       # CONFIRM. Attached server-side exits may inherit this; the bot logs what GMGN reports.
+
+position:
+  one_position_at_a_time: true
+  buy_size_sol: 0.05
+  fee_reserve_sol: 0.02
+  leave_non_bot_holdings_alone: true
+  block_if_non_bot_holdings: true     # do not open a buy while the wallet holds tokens the bot did not buy
+  non_bot_holding_dust_usd: 1
+
+universe:
+  only_pumpfun: true              # launchpad must be Pump.fun AND address must end in "pump"
+  entry_mc_min_usd: 8000
+  entry_mc_max_usd: 25000
+  entry_mc_ideal_min_usd: 10000
+  entry_mc_ideal_max_usd: 20000
+  token_age_min_seconds: 60
+  token_age_max_seconds: 900
+  min_5m_volume_usd: 5000
+  min_holders: 30
+  min_liquidity_usd: 8000          # applied only after migration; on the bonding curve the curve is the liquidity
+  top10_holder_pct_max: 30         # excluding pool / bonding curve (computed from the holder list)
+  sniper_pct_max: 10
+  phishing_pct_max: 10             # mapped to GMGN "entrapment" trader share
+  insider_pct_max: null            # GMGN "rat trader" share. null = not used (not in the baseline)
+  max_tax_pct: 2
+  mint_renounced: true
+  freeze_renounced: true
+  dev_hold_pct_max: 0              # CONFIRM: with skip_if_dev_sold this may reject almost everything (see README)
+  skip_if_dev_sold: true
+  bot_degen_pct_max: 40
+  skip_wash_trading: true
+  skip_brand_clones: true
+  skip_stablecoin_lookalikes: true
+  skip_copycats_of_runners: true
+  runner_mc_usd: 100000            # a token that reached this MC is a "runner"; later same-name tokens are copycats
+  brand_blocklist: [nvidia, jensen, huang, apple, tesla, google, microsoft, amazon, openai, chatgpt, coinbase, binance, blackrock, trump, melania]
+  skip_serial_bundled_deployers: true
+  serial_deployer_min_launches: 5
+  serial_deployer_bundler_pct: 20
+  skip_spike_and_dump: true
+  spike_multiple: 2.0              # high reached >= 2x the window open...
+  spike_dump_pct: 40               # ...then fell >= 40% from that high
+  skip_parabolic_top: true
+  parabolic_last_minute_pct: 40    # last 1m candle up >= 40% and closing near its high
+  skip_down_50pct_from_high: true
+  skip_near_full_curve_no_pullback: true
+  near_full_curve_pct: 85
+  extra_strict_under_age_seconds: 180
+  require_higher_lows: true
+  min_buy_sell_ratio_5m: 1.0       # buys must outpace sells over 5 minutes
+  max_volume_per_holder_usd: 1500  # volume far out of proportion to holders
+  min_avg_trade_usd: 3             # tiny repeated ~$1 trades = volume bot
+
+bundler:
+  max_ok: 25
+  max_with_momentum: 30
+  max_with_smart_money: 35
+  hard_cap: 35
+  momentum_min_buy_sell_volume_ratio: 1.5
+  smart_money_min_wallets: 1       # smart / KOL / whale wallets holding
+  recheck_immediately_before_buy: true
+
+entry:
+  style: pullback
+  watch_seconds: 90                # watch a passing candidate this long for a pullback, then drop it
+  tick_seconds: 1.5
+  pullback_lookback_seconds: 60
+  pullback_min_pct: 5
+  pullback_max_pct: 25
+  support_hold_seconds: 5
+  max_green_ticks_in_row: 3        # never buy into a run of green ticks
+
+# RECOMMENDED CHANGE (Section 4.1) — confirm with the operator before live use
+exits:
+  tp1_pct: 50
+  tp1_sell_fraction: 0.50
+  move_stop_to_breakeven_after_tp1: true
+  breakeven_buffer_pct: 0
+  tp2_enabled: true                # CONFIRM
+  tp2_multiple: 2.0
+  tp2_sell_fraction: 0.50
+  trail_activation_pct: 50         # trailing starts once price is +50%
+  trail_drop_from_peak_pct: 30
+  hard_stop_pct: -30
+  exit_slippage_ladder_pct: [5, 10, 20]   # CONFIRM. Bot-initiated sells try 5%, then widen
+  stop_breach_policy: exit_anyway  # exit_anyway | hold_and_alert. What to do when a stop gaps past the first slippage step
+  time_stop_enabled: true
+  time_stop_minutes: 15            # CONFIRM N
+  red_flag_exit_100pct: true
+  red_flags:
+    dev_sold: true
+    smart_wallets_drop: 2          # smart/KOL wallet count falls by this many since entry
+    bundler_wallets_drop_pct: 30   # bundler wallet count falls by this share since entry
+    liquidity_drop_pct: 50         # after migration only
+  server_side_orders: true         # live: attach TP/SL/trailing to the buy so GMGN enforces them
+  watchdog_grace_seconds: 10       # live: sell locally if a server stop has not acted within this time
+  watchdog_margin_pct: 5
+
+risk:
+  daily_loss_cap_sol: 0.10         # CONFIRM
+  max_trades_per_day: 5            # CONFIRM
+  count_open_position_as_full_loss: false
+  day_boundary_timezone: America/Chicago
+  kill_switch_enabled: true
+  kill_switch_daily_loss_sol: 0.15 # CONFIRM
+  kill_switch_flag_env: BOT_KILL_SWITCH
+  kill_switch_file: logs/KILL
+  kill_switch_on_trip: halt_new_entries   # halt_new_entries | flatten_all
+  unexplained_balance_tolerance_sol: 0.003
+  trading_hours:
+    enabled: false                 # late-night flow was thin; set true to trade only inside the window
+    start: "07:00"
+    end: "23:00"
+
+paper:
+  starting_balance_sol: 0.5
+  fee_pct_per_side: 1.0            # pump.fun / route fees, per buy and per sell
+  slippage_pct_per_side: 2.0
+
+data:
+  scan_interval_seconds: 15        # CONFIRM
+  position_loop_seconds: 2         # CONFIRM
+  max_candidates_to_analyst: 3
+  trenches_limit: 80
+
+logging:
+  dir: logs
+  decisions_csv: logs/decisions.csv
+  trades_csv: logs/trades.csv
+  state_file: logs/state.json
+  alerts_log: logs/alerts.log

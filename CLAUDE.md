@@ -41,6 +41,8 @@ This is a **Claude Code plugin** — a collection of GMGN OpenAPI skills for on-
 | `gmgn-wallet-style` | One wallet's trading-style tags — a main title from the 20-cell frequency × P&L grid, a speed subtitle, badges; every tag states its triggering number | User asks what kind of trader a wallet is: 这个钱包什么风格, 交易风格, 是不是机器人, 是不是狙击盘的, 帮我给这个钱包打标签, "what's this wallet's trading style", "tag this wallet" |
 | `gmgn-wallet-review` | One wallet in three lines — a single style tag, a one-sentence recap of its record, a one-sentence next step; 你 for the user's own wallet, 他 for others | A wallet address plus a request for a brief recap or what to change: 帮我复盘一下这个钱包, 一句话总结他的战绩, 我的打法有什么问题, 我钱包下一步该怎么打, 交易画像, 钱包风格加建议 |
 | `gmgn-cooking` | Launchpad token creation | User wants to create or launch a token. |
+| `gmgn-exit-ladder` | Disciplined take-profit / stop-loss ladder: build it, attach it to a swap, prove it is live, and enforce breakeven / time-stop rules GMGN cannot hold server-side | User wants disciplined exits: "take profit at +50%", "sell half and trail the rest", "move stop to breakeven", "time stop", "is my stop actually live", "check my TP/SL" |
+| `gmgn-pumpfun-screen` | Rule-based screen of new pump.fun launches with a pass/skip reason for every token. Read-only | User asks which new pump.fun tokens pass their rules, wants a disciplined memecoin shortlist, or wants to know why a token was skipped |
 
 ## Quick Decision Guide
 
@@ -71,6 +73,8 @@ Match the user's request to the right skill and workflow:
 | "钱包发盘情况怎么样", "是不是发币方钱包", "dev 信誉怎么样", "is this a token-creator wallet" | `gmgn-wallet-score` (Dev-reputation angle) |
 | "risk warning", "风险预警", "有没有巨鲸出货", "流动性正常吗", "这个项目还安全吗" | `gmgn-token` + `gmgn-track` → `docs/workflow-risk-warning.md` |
 | "swap", "sell TOKEN", "buy TOKEN" **only when the user says skip the checks** | `gmgn-swap` — MUST run `gmgn-token security` on output token first. A plain "buy TOKEN" with no skip-the-checks instruction is `gmgn-token-buy`. |
+| "take profit at +50%", "sell half and trail", "move stop to breakeven", "time stop", "is my stop live", "check my TP/SL" | `gmgn-exit-ladder` (execution still via `gmgn-swap`) |
+| "screen new pump.fun launches", "which new tokens pass my rules", "why was this skipped" | `gmgn-pumpfun-screen` |
 | "chart", "price history", "kline", "OHLCV" | `gmgn-market kline` |
 | "my holdings", "my portfolio", "what tokens do I hold" | `gmgn-portfolio holdings` |
 

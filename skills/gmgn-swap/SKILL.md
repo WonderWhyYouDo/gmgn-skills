@@ -50,7 +50,7 @@ Use the `gmgn-cli` tool to submit a token swap or query an existing order. `GMGN
 
 - **Anti-MEV** — MEV (Miner/Maximal Extractable Value) refers to frontrunning and sandwich attacks where bots exploit pending transactions. `--anti-mev` routes the transaction through protected channels to reduce this risk. **Recommended: always enable.** Default: on. **Not supported on `base` chain.**
 
-- **Signed auth** — `swap` and most `order` subcommands require both `GMGN_API_KEY` and `GMGN_PRIVATE_KEY`. The private key never leaves the machine — the CLI uses it only for local signing and sends only the resulting signature. Exception: `order quote` only requires `GMGN_API_KEY`.
+- **Signed auth** — `swap` and most `order` subcommands require both `GMGN_API_KEY` and `GMGN_PRIVATE_KEY`. The private key never leaves the machine — the CLI uses it only for local signing and sends only the resulting signature. Exception: `order quote` only requires `GMGN_API_KEY`. `GMGN_PRIVATE_KEY` is GMGN's **API request-signing key** (Ed25519/RSA PEM), not a blockchain wallet key: trades execute from the GMGN trading wallet bound to the API key, and `--from` must be that wallet's address.
 
 - **`order_id` / `status`** — After submitting a swap, the response includes an `order_id`. Use `order get --order-id` to poll for final status. Possible values: `pending` → `processed` → `confirmed` (success) or `failed` / `expired`. Do not report success until status is `confirmed`.
 
@@ -96,7 +96,7 @@ Currency tokens are the base/native assets of each chain. They are used to buy o
 
 ## Prerequisites
 
-`GMGN_API_KEY` must be configured in `~/.config/gmgn/.env`. `GMGN_PRIVATE_KEY` is additionally required for `swap` and `order` subcommands other than `order quote`. The private key must correspond to the wallet bound to the API Key.
+`GMGN_API_KEY` must be configured in `~/.config/gmgn/.env`. `GMGN_PRIVATE_KEY` is additionally required for `swap` and `order` subcommands other than `order quote`. The private key must be the signing key registered with the API Key, and `--from` must be the wallet bound to that API Key. For automated trading, bind a wallet used only by the bot and fund it only with what you accept losing.
 
 - `gmgn-cli` installed globally — if missing, run: `npm install -g gmgn-cli`
 
@@ -254,6 +254,17 @@ gmgn-cli swap \
 ```
 
 > `buy_amount`: each take-profit sells 50% of the **original** bought amount. Stop-loss sells 100% of the original bought amount.
+
+### Verify attached TP/SL before reporting the position as protected (REQUIRED)
+
+Strategy creation after a swap is **best-effort**. A confirmed swap does not mean the take-profit / stop-loss exists. After every swap that used `--condition-orders`:
+
+1. Confirm the swap with `order get` (`status` = `confirmed`).
+2. Check that the response carried `strategy_order_id`.
+3. Run `gmgn-cli order strategy list --chain <chain> --group-tag STMix --base-token <token> --raw` and require that order to show `status` = `open`, `strategy_status` = `running`, with every sub-order present.
+4. If any check fails, tell the user plainly that the position is **not protected**. Offer a stand-alone `limit_order` / `stop_loss` for 100%, or an exit.
+
+For multi-level ladders (take-profit at +50% on half, breakeven, trailing the rest, time stops), use **gmgn-exit-ladder**. It has the recipe, the `hold_amount` arithmetic, and the rules GMGN cannot hold server-side.
 
 ## `swap` / `order get` Response Fields
 
