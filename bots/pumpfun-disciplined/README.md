@@ -54,7 +54,22 @@ npm run bot -- report    # closed trades, win rate, exits by reason
 npm run bot -- kill      # halt new entries now (unkill to clear)
 ```
 
-On Node 22 behind an HTTPS proxy, run with `NODE_USE_ENV_PROXY=1`. GMGN does not support IPv6.
+Requires Node 22 or newer (`node --version`). On Node 22 behind an HTTPS proxy, run with `NODE_USE_ENV_PROXY=1`. GMGN does not support IPv6.
+
+### Windows (PowerShell)
+
+Windows PowerShell 5.1 has no `&&`, and its default execution policy blocks `npm.ps1`. Use `npm.cmd`, run one command per line, and set variables with `$env:`:
+
+```powershell
+cd C:\path\to\gmgn-skills\bots\pumpfun-disciplined
+npm.cmd install
+npm.cmd test
+$env:GMGN_API_KEY = Read-Host "GMGN API key"   # typed, not pasted into any chat; lasts for this window only
+npm.cmd run doctor
+npm.cmd run paper
+```
+
+To use plain `npm` instead, allow local scripts for your user once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 ## Before going live
 

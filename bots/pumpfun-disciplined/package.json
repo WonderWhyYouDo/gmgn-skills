@@ -4,7 +4,7 @@
   "private": true,
   "description": "Disciplined pump.fun trading bot on the GMGN OpenAPI. Paper mode first.",
   "type": "module",
-  "engines": { "node": ">=20.0.0" },
+  "engines": { "node": ">=22.0.0" },
   "scripts": {
     "bot": "tsx src/cli.ts",
     "paper": "tsx src/cli.ts run --config config/pumpfun-bot.yaml",
